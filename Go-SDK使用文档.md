@@ -491,7 +491,7 @@ func GetChainStatus() (*pb.Response, error)
 
 参数：
 
-- `type` 事件类型。
+- `type` 事件类型，包含区块事件，区块头事件，跨链交易事件。
 
 ```go
 func Subscribe(ctx context.Context, type SubscriptionType) (<-chan interface{}, error)
@@ -557,55 +557,8 @@ func TestChainClient_Subscribe(t *testing.T) {
 }
 ```
 
-### 3.5.2 订阅MerkleWrapper
 
-用途：调用该接口向中继链发起同步MerkleWrapper的消息。
-
-参数：
-
-- `id`应用链唯一标识。
-
-```go
-func SyncMerkleWrapper(ctx context.Context, id string) (chan *pb.MerkleWrapper, error)
-```
-
-用例：
-
-```go
-func TestChainClient_SyncBlock(t *testing.T) {
-   privKey, err := asym.GenerateKey(asym.ECDSASecp256r1)
-   require.Nil(t, err)
-
-   cli, err := New(
-      WithAddrs(cfg.addrs),
-      WithLogger(cfg.logger),
-      WithPrivateKey(privKey),
-   )
-   require.Nil(t, err)
-
-   ctx, cancel := context.WithCancel(context.Background())
-   defer cancel()
-
-   c, err := cli.SyncMerkleWrapper(ctx, "婚姻链")
-   for {
-      select {
-      case merkleWrapper := <-c:
-         if merkleWrapper == nil {
-            assert.Error(t, fmt.Errorf("channel is closed"))
-            return
-         }
-         if err := cli.Stop(); err != nil {
-            return
-         }
-         return
-      case <-ctx.Done():
-         return
-      }
-   }
-}
-```
-
-### 3.5.3 获取MerkleWrapper
+### 3.5.2 获取MerkleWrapper
 
 用途：获取指定区块高度范围的MerkleWrapper
 
@@ -617,7 +570,7 @@ func TestChainClient_SyncBlock(t *testing.T) {
 - `ch` Merkle Wrapper的通道。
 
 ```go
-GetMerkleWrapper(ctx context.Context, pid string, begin, end uint64, ch chan<- *pb.MerkleWrapper) error
+func GetInterchainTxWrapper(ctx context.Context, pid string, begin, end uint64, ch chan<- *pb.InterchainTxWrapper) error
 ```
 
 ## 3.6 其它接口
