@@ -13,7 +13,7 @@
 例如：
 
 ```go
-privKey, err := asym.GenerateKey(asym.ECDSASecp256r1)
+privKey, err := asym.GenerateKeyPair(crypto.Secp256k1)
 var cfg = &config{
    addrs: []string{
       "localhost:60011",
@@ -116,7 +116,7 @@ args := []*pb.Arg{
     rpcx.String("1.8"), //version
 }
 
-ret, err := cli.InvokeBVMContract(rpcx.InterchainContractAddr, "Register", args...)
+ret, err := cli.InvokeBVMContract(constant.InterchainContractAddr.Address(), "Register", args...)
 ```
 
 获取到成功的交易回执后，解析交易回执内容。
@@ -148,7 +148,7 @@ args := []*pb.Arg{
     rpcx.Int32(1), //审核通过
     rpcx.String(""), //desc
 }
-ret, err = cli.InvokeBVMContract(rpcx.InterchainContractAddr,"Aduit", args...)
+ret, err = cli.InvokeBVMContract(constant.InterchainContractAddr.Address(),"Aduit", args...)
 
 ```
 
@@ -159,7 +159,7 @@ ret, err = cli.InvokeBVMContract(rpcx.InterchainContractAddr,"Aduit", args...)
 例如：
 
 ```go
-ret, err = cli.InvokeBVMContract(rpcx.InterchainContractAddr, "DeleteAppchain", rpcx.String(appchainID))
+ret, err = cli.InvokeBVMContract(constant.InterchainContractAddr.Address(), "DeleteAppchain", rpcx.String(appchainID))
 ```
 
 ## 2.3 验证规则使用示例
@@ -173,7 +173,7 @@ ret, err = cli.InvokeBVMContract(rpcx.InterchainContractAddr, "DeleteAppchain", 
 例如：
 
 ```go
-ret, err = cli.InvokeBVMContract(rpcx.RoleContractAddr, "RegisterRule", rpcx.String(chainAddr), rpcx.String(contractAddr))
+ret, err = cli.InvokeBVMContract(constant.RoleContractAddr.Address(), "RegisterRule", rpcx.String(chainAddr), rpcx.String(contractAddr))
 ```
 
 ### 2.3.2 验证规则审核
@@ -188,7 +188,7 @@ args := []*pb.Arg{
     rpcx.Int32(1), //审核通过
     rpcx.String(""), //desc
 }
-ret, err = cli.InvokeBVMContract(rpcx.RuleManagerContractAddr,"Aduit", args...)
+ret, err = cli.InvokeBVMContract(constant.RuleManagerContractAddr.Address(),"Aduit", args...)
 
 ```
 
@@ -423,11 +423,11 @@ func TestChainClient_InvokeBVMContract(t *testing.T) {
    )
    require.Nil(t, err)
 
-   result, err := cli.InvokeBVMContract(StoreContractAddr, "Set", String("a"), String("10"))
+   result, err := cli.InvokeBVMContract(constant.StoreContractAddr.Address(), "Set", String("a"), String("10"))
    require.Nil(t, err)
    require.Nil(t, result.Ret)
 
-   res, err := cli.InvokeBVMContract(StoreContractAddr, "Get", String("a"))
+   res, err := cli.InvokeBVMContract(constant.StoreContractAddr.Address(), "Get", String("a"))
    require.Nil(t, err)
    require.Equal(t, string(res.Ret), "10")
 }
