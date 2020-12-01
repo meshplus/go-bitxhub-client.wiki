@@ -570,7 +570,7 @@ func TestChainClient_Subscribe(t *testing.T) {
 - `ch` Merkle Wrapper的通道。
 
 ```go
-func GetInterchainTxWrapper(ctx context.Context, pid string, begin, end uint64, ch chan<- *pb.InterchainTxWrapper) error
+func GetInterchainTxWrappers(ctx context.Context, pid string, begin, end uint64, ch chan<- *pb.InterchainTxWrapper) error
 ```
 
 ## 3.6 其它接口
