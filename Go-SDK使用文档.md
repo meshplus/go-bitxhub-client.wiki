@@ -263,9 +263,10 @@ func Stop() error
 参数：
 
 - `tx`交易实例。
+- `opts`跨链交易nonce。
 
 ```go
-func SendTransaction(tx *pb.Transaction) (string, error)
+func SendTransaction(tx *pb.Transaction, opts *TransactOpts) (string, error)
 ```
 
 
@@ -287,10 +288,10 @@ func GetReceipt(hash string) (*pb.Receipt, error)
 ```go
 func TestChainClient_SendTransactionWithReceipt(t *testing.T) {
    //生成from私钥
-   privKey, _ := asym.GenerateKey(asym.ECDSASecp256r1)
+   privKey, _ := asym.GenerateKeyPair(crypto.Secp256k1)
 
-	//生成to私钥
-   toPrivKey, _ := asym.GenerateKey(asym.ECDSASecp256r1)
+   //生成to私钥
+   toPrivKey, _ := asym.GenerateKeyPair(crypto.Secp256k1)
 
 	//配置Client
    cli, _ := New(
@@ -320,7 +321,7 @@ func TestChainClient_SendTransactionWithReceipt(t *testing.T) {
    _ = tx.Sign(privKey)
 
 	//通过client发送交易
-   hash, _ := cli.SendTransaction(tx)
+   hash, _ := cli.SendTransaction(tx, nil)
 
 	//获取交易回执，判断交易执行状态
    ret, _ := cli.GetReceipt(hash)
@@ -385,7 +386,7 @@ func InvokeContract(vmType pb.TransactionData_VMType, address types.Address, met
 
 ```go
 func TestChainClient_InvokeXVMContract(t *testing.T) {
-   privKey, err := asym.GenerateKey(asym.ECDSASecp256r1)
+   privKey, err := asym.GenerateKeyPair(crypto.Secp256k1)
    require.Nil(t, err)
 
    cli, err := New(
@@ -413,7 +414,7 @@ func TestChainClient_InvokeXVMContract(t *testing.T) {
 ```go
 
 func TestChainClient_InvokeBVMContract(t *testing.T) {
-   privKey, err := asym.GenerateKey(asym.ECDSASecp256r1)
+   privKey, err := asym.GenerateKeyPair(crypto.Secp256k1)
    require.Nil(t, err)
    
    cli, err := New(
@@ -501,7 +502,7 @@ func Subscribe(ctx context.Context, type SubscriptionType) (<-chan interface{}, 
 
 ```go
 func TestChainClient_Subscribe(t *testing.T) {
-   privKey, err := asym.GenerateKey(asym.ECDSASecp256r1)
+   privKey, err := asym.GenerateKeyPair(crypto.Secp256k1)
    require.Nil(t, err)
 
    from, err := privKey.PublicKey().Address()
