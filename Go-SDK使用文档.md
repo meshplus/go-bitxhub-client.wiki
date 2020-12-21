@@ -594,3 +594,14 @@ GetNetworkMeta() (*pb.Response, error)
 GetAccountBalance(address string) (*pb.Response, error)
 ```
 
+### 3.6.3 删除节点
+
+用途：删除区块链网络中的节点（须往f+1个节点发送请求才可以删除）
+
+参数：
+
+- `pid`节点的pid
+
+```go
+DelVPNode(pid string) (*pb.Response, error)
+```
