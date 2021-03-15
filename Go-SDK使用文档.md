@@ -6,9 +6,10 @@
 
 为了更好的理解接口的使用，本示例将从初始化Client，部署合约，调用合约和返回值解析这个大致流程作介绍，具体详细接口可参考第三章SDK文档。
 
-### 2.1 初始化Client
+## 2.1 基本流程
+### 2.1.1 初始化Client
 
-配置集群网络地址，日志以及密钥。
+配置集群网络地址、日志以及密钥。
 
 例如：
 
@@ -53,7 +54,7 @@ contract, err := ioutil.ReadFile("./testdata/example.wasm")
 例如：
 
 ```go
-addr, err := cli.DeployContract(contract)
+addr, err := cli.DeployContract(contract, nil) // 第二个参数为跨链交易nonce，为nil时可以自动获取
 ```
 
 ### 2.1.3 调用合约
@@ -63,7 +64,7 @@ addr, err := cli.DeployContract(contract)
 例如：
 
 ```go
-result, err := cli.InvokeXVMContract(addr, "a", Int32(1), Int32(2)) \\方法名为a，传参1，传参2
+result, err := cli.InvokeXVMContract(addr, "a", nil, Int32(1), Int32(2)) // 方法名为a，跨链交易nonce，传参1，传参2
 ```
 
 ### 2.1.4 返回值解析
@@ -85,10 +86,10 @@ if cli.CheckReceipt(result) {
 contract, _ := ioutil.ReadFile("./testdata/example.wasm")
 
 //部署合约，获取合约地址
-addr, _ := cli.DeployContract(contract)
+addr, _ := cli.DeployContract(contract, nil)
 
 //调用合约，获取交易回执
-result, _ := cli.InvokeXVMContract(addr, "a", Int32(1), Int32(2))
+result, _ := cli.InvokeXVMContract(addr, "a", nil, Int32(1), Int32(2))
 
 //判断合约调用交易成功与否，打印合约调用数据
 if cli.CheckReceipt(result) {
@@ -116,7 +117,7 @@ args := []*pb.Arg{
     rpcx.String("1.8"), //version
 }
 
-ret, err := cli.InvokeBVMContract(constant.InterchainContractAddr.Address(), "Register", args...)
+ret, err := cli.InvokeBVMContract(constant.InterchainContractAddr.Address(), "Register", nil, args...)
 ```
 
 获取到成功的交易回执后，解析交易回执内容。
@@ -148,7 +149,7 @@ args := []*pb.Arg{
     rpcx.Int32(1), //审核通过
     rpcx.String(""), //desc
 }
-ret, err = cli.InvokeBVMContract(constant.InterchainContractAddr.Address(),"Aduit", args...)
+ret, err = cli.InvokeBVMContract(constant.InterchainContractAddr.Address(),"Aduit", nil, args...)
 
 ```
 
@@ -159,7 +160,7 @@ ret, err = cli.InvokeBVMContract(constant.InterchainContractAddr.Address(),"Adui
 例如：
 
 ```go
-ret, err = cli.InvokeBVMContract(constant.InterchainContractAddr.Address(), "DeleteAppchain", rpcx.String(appchainID))
+ret, err = cli.InvokeBVMContract(constant.InterchainContractAddr.Address(), "DeleteAppchain", nil, rpcx.String(appchainID))
 ```
 
 ## 2.3 验证规则使用示例
@@ -173,7 +174,7 @@ ret, err = cli.InvokeBVMContract(constant.InterchainContractAddr.Address(), "Del
 例如：
 
 ```go
-ret, err = cli.InvokeBVMContract(constant.RoleContractAddr.Address(), "RegisterRule", rpcx.String(chainAddr), rpcx.String(contractAddr))
+ret, err = cli.InvokeBVMContract(constant.RoleContractAddr.Address(), "RegisterRule", nil, rpcx.String(chainAddr), rpcx.String(contractAddr))
 ```
 
 ### 2.3.2 验证规则审核
@@ -188,7 +189,7 @@ args := []*pb.Arg{
     rpcx.Int32(1), //审核通过
     rpcx.String(""), //desc
 }
-ret, err = cli.InvokeBVMContract(constant.RuleManagerContractAddr.Address(),"Aduit", args...)
+ret, err = cli.InvokeBVMContract(constant.RuleManagerContractAddr.Address(),"Aduit", nil, args...)
 
 ```
 
@@ -287,26 +288,26 @@ func GetReceipt(hash string) (*pb.Receipt, error)
 
 ```go
 func TestChainClient_SendTransactionWithReceipt(t *testing.T) {
-   //生成from私钥
+   // 生成from私钥
    privKey, _ := asym.GenerateKeyPair(crypto.Secp256k1)
 
-   //生成to私钥
+   // 生成to私钥
    toPrivKey, _ := asym.GenerateKeyPair(crypto.Secp256k1)
 
-	//配置Client
+   // 配置Client
    cli, _ := New(
       WithAddrs(cfg.addrs),
       WithLogger(cfg.logger),
       WithPrivateKey(privKey),
    )
 
-	//获取from地址
+   // 获取from地址
    from, _ := privKey.PublicKey().Address()
 
-	//获取to地址
+   // 获取to地址
    to, _ := toPrivKey.PublicKey().Address()
 
-	//构建交易体
+   // 构建交易体
    tx := &pb.Transaction{
       From: from,
       To:   to,
@@ -317,15 +318,17 @@ func TestChainClient_SendTransactionWithReceipt(t *testing.T) {
       Nonce:     rand.Int63(),
    }
 
-	//用from的私钥签名交易
+   // 用from的私钥签名交易
    _ = tx.Sign(privKey)
 
-	//通过client发送交易
+   // 通过client发送交易
    hash, _ := cli.SendTransaction(tx, nil)
 
-	//获取交易回执，判断交易执行状态
+   // 获取交易回执，判断交易执行状态
    ret, _ := cli.GetReceipt(hash)
    require.Equal(t, tx.Hash().String(), ret.TxHash.String())
+
+   // 停止client
    _ = cli.Stop()
 }
 ```
@@ -359,9 +362,10 @@ func GetTransaction(hash string) (*proto.GetTransactionResponse, error)
 参数：
 
 - `contract`wasm合约编译后的字节数据。
+- `opts`跨链交易nonce。
 
 ```go
-func DeployContract(contract []byte) (contractAddr types.Address, err error)
+func DeployContract(contract []byte, opts *TransactOpts) (contractAddr *types.Address, err error)
 ```
 
 ### 3.3.2 调用合约
@@ -376,10 +380,12 @@ func DeployContract(contract []byte) (contractAddr types.Address, err error)
 
 - `method`合约方法；
 
+- `opts`跨链交易nonce；
+
 - `args`合约方法参数。
 
 ```go
-func InvokeContract(vmType pb.TransactionData_VMType, address types.Address, method string, args ...*pb.Arg) (*pb.Receipt, error)
+func InvokeContract(vmType pb.TransactionData_VMType, address types.Address, method string, opts *TransactOpts, args ...*pb.Arg) (*pb.Receipt, error)
 ```
 
 调用XVM合约用例：
@@ -399,10 +405,10 @@ func TestChainClient_InvokeXVMContract(t *testing.T) {
    contract, err := ioutil.ReadFile("./testdata/example.wasm")
    require.Nil(t, err)
 
-   addr, err := cli.DeployContract(contract)
+   addr, err := cli.DeployContract(contract, nil)
    require.Nil(t, err)
 
-   result, err := cli.InvokeXVMContract(addr, "a", Int32(1), Int32(2))
+   result, err := cli.InvokeXVMContract(addr, "a", nil, Int32(1), Int32(2))
    require.Nil(t, err)
    require.Equal(t, "336", string(result.Ret))
 }
@@ -424,11 +430,11 @@ func TestChainClient_InvokeBVMContract(t *testing.T) {
    )
    require.Nil(t, err)
 
-   result, err := cli.InvokeBVMContract(constant.StoreContractAddr.Address(), "Set", String("a"), String("10"))
+   result, err := cli.InvokeBVMContract(constant.StoreContractAddr.Address(), "Set", nil, String("a"), String("10"))
    require.Nil(t, err)
    require.Nil(t, result.Ret)
 
-   res, err := cli.InvokeBVMContract(constant.StoreContractAddr.Address(), "Get", String("a"))
+   res, err := cli.InvokeBVMContract(constant.StoreContractAddr.Address(), "Get", nil, String("a"))
    require.Nil(t, err)
    require.Equal(t, string(res.Ret), "10")
 }
@@ -451,15 +457,15 @@ GetBlock(value string, blockType pb.GetBlockRequest_Type) (*pb.Block, error)
 
 ### 3.4.2 批量查询区块
 
-用途：批量查询区块，返回（当前链高度-offset-length）到（当前链高度-offset）的区块信息。
+用途：批量查询区块，返回指定块高度范围（start到end）的区块信息。
 
 参数：
 
-- `offset`区块高度偏移量。
-- `length` 高度范围。
+- `start`指定范围的起始区块高度。
+- `end`指定范围的结束区块高度。
 
 ```go
-func GetBlocks(offset uint64, length uint64) (*pb.GetBlocksResponse, error)
+func GetBlocks(start uint64, end uint64) (*pb.GetBlocksResponse, error)
 ```
 
 
@@ -495,7 +501,7 @@ func GetChainStatus() (*pb.Response, error)
 - `type` 事件类型，包含区块事件，区块头事件，跨链交易事件。
 
 ```go
-func Subscribe(ctx context.Context, type SubscriptionType) (<-chan interface{}, error)
+func Subscribe(ctx context.Context, typ pb.SubscriptionRequest_Type, extra []byte) (<-chan interface{}, error)
 ```
 
 用例：
@@ -518,9 +524,7 @@ func TestChainClient_Subscribe(t *testing.T) {
    ctx, cancel := context.WithCancel(context.Background())
    defer cancel()
 
-
-
-   c, err := cli.Subscribe(ctx, SubscribeNewBlock)
+   c, err := cli.Subscribe(ctx, pb.SubscriptionRequest_BLOCK, nil)
    assert.Nil(t, err)
    go func() {
       tx := &pb.Transaction{
@@ -533,7 +537,7 @@ func TestChainClient_Subscribe(t *testing.T) {
       err = tx.Sign(privKey)
       require.Nil(t, err)
 
-      hash, err := cli.SendTransaction(tx)
+      hash, err := cli.SendTransaction(tx, nil)
       require.Nil(t, err)
 
       require.EqualValues(t, 66, len(hash))
@@ -581,7 +585,7 @@ func GetInterchainTxWrappers(ctx context.Context, pid string, begin, end uint64,
 用途：返回当前区块链网络的节点信息。
 
 ```go
-GetNetworkMeta() (*pb.Response, error)
+func GetNetworkMeta() (*pb.Response, error)
 ```
 
 ### 3.6.2 查询账户余额
@@ -591,7 +595,7 @@ GetNetworkMeta() (*pb.Response, error)
 - `address`地址。
 
 ```go
-GetAccountBalance(address string) (*pb.Response, error)
+func GetAccountBalance(address string) (*pb.Response, error)
 ```
 
 ### 3.6.3 删除节点
@@ -603,5 +607,5 @@ GetAccountBalance(address string) (*pb.Response, error)
 - `pid`节点的pid
 
 ```go
-DelVPNode(pid string) (*pb.Response, error)
+func DelVPNode(pid string) (*pb.Response, error)
 ```
